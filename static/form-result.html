@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Predict Golf ID3</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="header">
+      <h1>Predict Golf Decision Tree</h1>
+      <p>
+        Masukkan fitur lalu klik <strong>Predict</strong>. Bisa menambah
+        beberapa instance sekaligus.
+      </p>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <div class="card-head">
+          <h2>Input</h2>
+          <div class="actions">
+            <button id="add-instance" type="button" class="btn ghost">
+              Add Instance
+            </button>
+            <button id="reset-instances" type="button" class="btn ghost">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <form id="predict-form">
+          <div id="instances"></div>
+
+          <div class="form-actions">
+            <button id="submit-btn" class="btn primary" type="submit">
+              Predict
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Hasil</h2>
+        </div>
+        <div id="result" class="result"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <small>Daffa Khairul 223443007 - 3AEC1, </small>
+      <small
+        >Link Documentation ->
+        <a
+          href="https://docs.google.com/spreadsheets/d/1hnv1Zidqbp-REebVbiFOlIPQARolDaFo3qG6VzL4y8w/edit?usp=sharing"
+          >Spreadsheets</a
+        >
+      </small>
+    </footer>
+
+    <template id="instance-template">
+      <div class="instance">
+        <div class="instance-head">
+          <h3>Instance <span class="instance-number"></span></h3>
+          <button
+            type="button"
+            class="btn icon danger remove-instance"
+            title="Remove instance"
+            aria-label="Remove instance"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="grid">
+          <label class="field">
+            <span>Outlook</span>
+            <select name="Outlook" required>
+              <option value="sunny">sunny</option>
+              <option value="overcast">overcast</option>
+              <option value="rainy">rainy</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Temperature</span>
+            <select name="Temperature" required>
+              <option value="hot">hot</option>
+              <option value="mild" selected>mild</option>
+              <option value="cool">cool</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Humidity</span>
+            <select name="Humidity" required>
+              <option value="high">high</option>
+              <option value="normal" selected>normal</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Windy</span>
+            <select name="Windy" required>
+              <!-- string "True"/"False" agar cocok dengan training -->
+              <option value="False" selected>False</option>
+              <option value="True">True</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </template>
+
+    <script>
+      const API_BASE = ""; // "" artinya origin yang sama (http://localhost:5000)
+
+      const instancesEl = document.getElementById("instances");
+      const tpl = document.getElementById("instance-template");
+      const addBtn = document.getElementById("add-instance");
+      const resetBtn = document.getElementById("reset-instances");
+      const form = document.getElementById("predict-form");
+      const resultEl = document.getElementById("result");
+      const submitBtn = document.getElementById("submit-btn");
+
+      let instanceCount = 0;
+
+      function renumberInstances() {
+        [...instancesEl.querySelectorAll(".instance")].forEach((inst, idx) => {
+          inst.querySelector(".instance-number").textContent = idx + 1;
+        });
+      }
+
+      function addInstance(defaults = {}) {
+        const node = tpl.content.cloneNode(true);
+        const container = node.querySelector(".instance");
+
+        for (const [k, v] of Object.entries(defaults)) {
+          const el = container.querySelector(`[name="${k}"]`);
+          if (el) el.value = String(v);
+        }
+
+        container
+          .querySelector(".remove-instance")
+          .addEventListener("click", () => {
+            container.remove();
+            renumberInstances();
+          });
+
+        instancesEl.appendChild(node);
+        instanceCount++;
+        renumberInstances();
+      }
+
+      function collectInstances() {
+        const data = [];
+        const blocks = instancesEl.querySelectorAll(".instance");
+        blocks.forEach((block) => {
+          const row = {};
+          block.querySelectorAll("[name]").forEach((inp) => {
+            row[inp.name] = String(inp.value).trim();
+          });
+          data.push(row);
+        });
+        return data;
+      }
+
+      function htmlEscape(s) {
+        return s.replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[c])
+        );
+      }
+
+      function renderResult(resp, payload) {
+        const { predictions = [], probabilities = null } = resp || {};
+        const many = Array.isArray(payload.instances)
+          ? payload.instances.length
+          : 1;
+
+        // Build table rows
+        let rows = "";
+        for (let i = 0; i < many; i++) {
+          const inst = many === 1 ? payload : payload.instances[i];
+          const pred = predictions[i] ?? "";
+          const probs = probabilities ? probabilities[i] : null;
+
+          // probability bars
+          let probHtml = "";
+          if (probs) {
+            const keys = Object.keys(probs);
+            probHtml = keys
+              .map((k) => {
+                const pct = Math.round((Number(probs[k]) || 0) * 100);
+                return `
+              <div class="prob-row">
+                <div class="prob-label">${htmlEscape(k)}</div>
+                <div class="prob-bar"><span style="width:${pct}%"></span></div>
+                <div class="prob-pct">${pct}%</div>
+              </div>
+            `;
+              })
+              .join("");
+          } else {
+            probHtml = '<em class="muted">No probabilities returned.</em>';
+          }
+
+          rows += `
+          <tr>
+            <td>${i + 1}</td>
+            <td><code>${htmlEscape(JSON.stringify(inst))}</code></td>
+            <td class="pred">${htmlEscape(String(pred))}</td>
+            <td>${probHtml}</td>
+          </tr>
+        `;
+        }
+
+        resultEl.innerHTML = `
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Instance</th>
+                <th>Prediction</th>
+                <th>Probabilities</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+      }
+
+      addBtn.addEventListener("click", () => addInstance());
+      resetBtn.addEventListener("click", () => {
+        instancesEl.innerHTML = "";
+        addInstance();
+        resultEl.innerHTML = "";
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        submitBtn.disabled = true;
+        resultEl.innerHTML = '<div class="muted">Predicting…</div>';
+
+        try {
+          const rows = collectInstances();
+          const payload = rows.length === 1 ? rows[0] : { instances: rows };
+          const res = await fetch(API_BASE + "/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || `HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          renderResult(data, payload);
+        } catch (err) {
+          resultEl.innerHTML = `<div class="error">Gagal prediksi: ${htmlEscape(
+            String(err.message || err)
+          )}</div>`;
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      // init: satu instance default
+      addInstance({
+        Outlook: "sunny",
+        Temperature: "mild",
+        Humidity: "high",
+        Windy: "False",
+      });
+    </script>
+  </body>
+</html>

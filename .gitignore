@@ -1,0 +1,72 @@
+# --- OS junk ---
+.DS_Store
+Thumbs.db
+
+# --- Python bytecode / caches ---
+__pycache__/
+*.py[cod]
+*$py.class
+.python-version
+.pyre/
+.pytype/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache
+.cache/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+
+# --- Packaging / build ---
+build/
+dist/
+.eggs/
+*.egg-info/
+pip-wheel-metadata/
+
+# --- Test & coverage ---
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# --- IDE / Editor ---
+.vscode/
+.idea/
+*.code-workspace
+
+# --- Flask / env files ---
+instance/
+.env
+.env.*
+.flaskenv
+
+# --- Logs / temp ---
+*.log
+logs/
+tmp/
+temp/
+
+# --- Models & training artifacts ---
+models/*.joblib
+!models/id3_entropy_pipeline.joblib
+prepping/*.py
+!prepping/train_id3.py
+artifacts/
+outputs/
+
+# --- Notebooks checkpoints ---
+.ipynb_checkpoints/
+
+# --- Data rules ---
+# Abaikan semua CSV di data/, kecuali dua file V2 yang dipakai proyek ini
+data/*.csv
+!data/golf_dataset_trainingV2.csv
+!data/golf_dataset_testingV2.csv
+
+# --- Static build artifacts (jika ada pipeline build) ---
+static/dist/
